@@ -1,0 +1,377 @@
+pipeline:
+  name: crAPI
+  identifier: crAPI
+  projectIdentifier: Rogers
+  orgIdentifier: sandbox
+  tags: {}
+  stages:
+    - stage:
+        name: Build and Test
+        identifier: Build
+        description: Static analysis and code quality checks, build all crAPI microservices in parallel, perform unit tests
+        type: CI
+        spec:
+          cloneCodebase: true
+          caching:
+            enabled: false
+            override: true
+            paths: []
+          buildIntelligence:
+            enabled: false
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - step:
+                  type: Run
+                  name: Code Checkout Verification
+                  identifier: Run_1
+                  spec:
+                    connectorRef: account.harnessImage
+                    image: alpine/git:latest
+                    shell: Sh
+                    command: |-
+                      echo "=== Code Checkout Verification ==="
+                      ls -la
+                      echo "Current branch: $(git branch --show-current)"
+                      echo "Latest commit: $(git log --oneline -1)"
+
+                      # Verify crAPI structure
+                      echo "=== Verifying crAPI Structure ==="
+                      ls -la services/
+                      ls -la deploy/docker/
+
+                      # Count services
+                      service_count=$(find services/ -name "Dockerfile" | wc -l)
+                      echo "Found $service_count services with Dockerfiles"
+                contextType: Pipeline
+              - step:
+                  type: Gitleaks
+                  name: Secret Detection
+                  identifier: Secret_Detection
+                  spec:
+                    mode: orchestration
+                    config: default
+                    target:
+                      type: repository
+                      detection: auto
+                    advanced:
+                      log:
+                        level: info
+                contextType: Pipeline
+              - parallel:
+                  - stepGroup:
+                      name: Identity
+                      identifier: Identity
+                      steps:
+                        - step:
+                            type: BuildAndPushDockerRegistry
+                            name: Build Identity Service
+                            identifier: build_identity_service
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              repo: <+pipeline.variables.docker_registry>/crapi-identity
+                              tags:
+                                - <+pipeline.sequenceId>
+                                - latest
+                                - <+codebase.branch>-<+pipeline.sequenceId>
+                              caching: true
+                              dockerfile: services/identity/Dockerfile
+                              context: services/identity
+                              buildArgs:
+                                BUILD_ENV: production
+                                SERVICE_NAME: identity
+                              optimize: true
+                              resources:
+                                limits:
+                                  memory: 2Gi
+                                  cpu: 1000m
+                  - stepGroup:
+                      name: Community
+                      identifier: Community
+                      steps:
+                        - step:
+                            type: BuildAndPushDockerRegistry
+                            name: Build Community Service
+                            identifier: build_community_service
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              repo: <+pipeline.variables.docker_registry>/crapi-community
+                              tags:
+                                - <+pipeline.sequenceId>
+                                - latest
+                                - <+codebase.branch>-<+pipeline.sequenceId>
+                              dockerfile: services/community/Dockerfile
+                              context: services/community
+                              buildArgs:
+                                BUILD_ENV: production
+                                SERVICE_NAME: community
+                              optimize: true
+                              resources:
+                                limits:
+                                  memory: 2Gi
+                                  cpu: 1000m
+                  - stepGroup:
+                      name: Web
+                      identifier: Web
+                      steps:
+                        - step:
+                            type: BuildAndPushDockerRegistry
+                            name: Build Web Service
+                            identifier: build_web_service
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              repo: <+pipeline.variables.docker_registry>/crapi-web
+                              tags:
+                                - <+pipeline.sequenceId>
+                                - latest
+                                - <+codebase.branch>-<+pipeline.sequenceId>
+                              dockerfile: services/web/Dockerfile
+                              context: services/web
+                              buildArgs:
+                                BUILD_ENV: production
+                                SERVICE_NAME: web
+                                NODE_ENV: production
+                              optimize: true
+                              resources:
+                                limits:
+                                  memory: 2Gi
+                                  cpu: 1000m
+                  - stepGroup:
+                      name: Workshop
+                      identifier: Workshop
+                      steps:
+                        - step:
+                            type: BuildAndPushDockerRegistry
+                            name: Build Workshop Service
+                            identifier: build_workshop_service
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              repo: <+pipeline.variables.docker_registry>/crapi-workshop
+                              tags:
+                                - <+pipeline.sequenceId>
+                                - latest
+                                - <+codebase.branch>-<+pipeline.sequenceId>
+                              dockerfile: services/workshop/Dockerfile
+                              context: services/workshop
+                              buildArgs:
+                                BUILD_ENV: production
+                                SERVICE_NAME: workshop
+                              optimize: true
+                              resources:
+                                limits:
+                                  memory: 2Gi
+                                  cpu: 1000m
+                        - step:
+                            type: Test
+                            name: Workshop Service Tests
+                            identifier: workshop_tests
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              image: python:3.10
+                              shell: Sh
+                              command: |-
+                                echo "=== Running Workshop Service Django Unit Tests ==="
+                                cd services/workshop
+                                pip install --upgrade pip
+                                pip install -r requirements.txt
+                                python manage.py test
+                              intelligenceMode: true
+                  - stepGroup:
+                      name: Gateway
+                      identifier: Gateway
+                      steps:
+                        - step:
+                            type: BuildAndPushDockerRegistry
+                            name: Build Gateway Service
+                            identifier: build_gateway_service
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              repo: <+pipeline.variables.docker_registry>/crapi-gateway
+                              tags:
+                                - <+pipeline.sequenceId>
+                                - latest
+                                - <+codebase.branch>-<+pipeline.sequenceId>
+                              dockerfile: services/gateway-service/Dockerfile
+                              context: services/gateway-service
+                              buildArgs:
+                                BUILD_ENV: production
+                                SERVICE_NAME: gateway-service
+                              optimize: true
+                              resources:
+                                limits:
+                                  memory: 2Gi
+                                  cpu: 1000m
+                        - step:
+                            type: Test
+                            name: Gateway Service Tests
+                            identifier: gateway_tests
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              image: golang:1.21
+                              shell: Sh
+                              command: |-
+                                echo "=== Running Gateway Service Go Unit Tests ==="
+                                cd services/gateway-service
+                                go test -v ./...
+                              intelligenceMode: true
+                  - stepGroup:
+                      name: Mailhog
+                      identifier: Mailhog
+                      steps:
+                        - step:
+                            type: BuildAndPushDockerRegistry
+                            name: Build Mailhog Service
+                            identifier: build_mailhog_service
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              repo: <+pipeline.variables.docker_registry>/crapi-mailhog
+                              tags:
+                                - <+pipeline.sequenceId>
+                                - latest
+                                - <+codebase.branch>-<+pipeline.sequenceId>
+                              dockerfile: services/mailhog/Dockerfile
+                              context: services/mailhog
+                              buildArgs:
+                                BUILD_ENV: production
+                                SERVICE_NAME: mailhog
+                              optimize: true
+                              resources:
+                                limits:
+                                  memory: 2Gi
+                                  cpu: 1000m
+              - parallel:
+                  - step:
+                      type: Test
+                      name: Identity Service Tests
+                      identifier: identity_tests
+                      spec:
+                        shell: Sh
+                        command: |
+                          cd services/identity
+                          gradle test
+                        intelligenceMode: true
+                      when:
+                        stageStatus: Success
+                    contextType: Pipeline
+                  - step:
+                      type: Test
+                      name: Community Service Tests
+                      identifier: community_tests
+                      spec:
+                        shell: Sh
+                        command: go test ./services/community/api/controllers -v -cover
+                        intelligenceMode: true
+                    contextType: Pipeline
+                  - step:
+                      type: Test
+                      name: Web Service Tests
+                      identifier: web_tests
+                      spec:
+                        shell: Sh
+                        command: |-
+                          cd services/web
+                          npm test
+                        intelligenceMode: true
+              - step:
+                  type: Run
+                  name: Run_2
+                  identifier: Run_2
+                  spec:
+                    shell: Sh
+                    command: |-
+                      cd services/identity
+                      gradle test
+    - stage:
+        name: Deploy Docker
+        identifier: Deploy_Docker
+        description: ""
+        type: Deployment
+        spec:
+          deploymentType: Ssh
+          service:
+            serviceRef: crAPI_Service
+            serviceInputs:
+              serviceDefinition:
+                type: Ssh
+                spec:
+                  artifacts:
+                    primary:
+                      primaryArtifactRef: <+input>
+                      sources: <+input>
+          environment:
+            environmentRef: AWSTest
+            deployToAll: false
+            infrastructureDefinitions:
+              - identifier: traceableharnessdemocrapi
+          execution:
+            steps:
+              - step:
+                  type: Command
+                  name: Docker Compose
+                  identifier: Docker_Compose
+                  spec:
+                    onDelegate: false
+                    environmentVariables: []
+                    outputVariables: []
+                    commandUnits:
+                      - identifier: Docker_Compose
+                        name: Docker Compose
+                        type: Script
+                        spec:
+                          shell: Bash
+                          source:
+                            type: Inline
+                            spec:
+                              script: |-
+                                git clone https://github.com/OWASP/crAPI.git
+                                cd crAPI
+                                cd deploy/docker
+                                docker-compose up -d
+                  timeout: 10m
+                  failureStrategies:
+                    - onFailure:
+                        errors:
+                          - AllErrors
+                        action:
+                          type: MarkAsFailure
+                  strategy:
+                    repeat:
+                      items: <+stage.output.hosts>
+            rollbackSteps: []
+        tags: {}
+        failureStrategies:
+          - onFailure:
+              errors:
+                - AllErrors
+              action:
+                type: MarkAsFailure
+        when:
+          pipelineStatus: Success
+          condition: "false"
+  properties:
+    ci:
+      codebase:
+        repoName: crAPI
+        build: <+input>
+        sparseCheckout: []
+  variables:
+    - name: docker_registry
+      type: String
+      description: Docker registry URL
+      required: true
+      value: <+input>.default(alexsotoharness)
+    - name: build_environment
+      type: String
+      description: Target build environment
+      required: true
+      value: <+input>.default(production).allowedValues(development,staging,production)
+    - name: enable_security_scanning
+      type: String
+      description: Enable security scanning
+      required: false
+      value: <+input>.default(true)
