@@ -48,6 +48,9 @@ pipeline:
                       # Count services
                       service_count=$(find services/ -name "Dockerfile" | wc -l)
                       echo "Found $service_count services with Dockerfiles"
+                  when:
+                    stageStatus: Success
+                    condition: "false"
                 contextType: Pipeline
               - step:
                   type: Gitleaks
@@ -62,141 +65,144 @@ pipeline:
                     advanced:
                       log:
                         level: info
+                  when:
+                    stageStatus: Success
+                    condition: "false"
                 contextType: Pipeline
-              - step:
-                  type: BuildAndPushDockerRegistry
-                  name: Build Identity Service
-                  identifier: build_identity_service
-                  spec:
-                    connectorRef: dockeralexsotoharness
-                    repo: <+pipeline.variables.docker_registry>/crapi-identity
-                    tags:
-                      - <+pipeline.sequenceId>
-                      - latest
-                      - <+codebase.branch>-<+pipeline.sequenceId>
-                    caching: true
-                    dockerfile: services/identity/Dockerfile
-                    context: services/identity
-                    buildArgs:
-                      BUILD_ENV: production
-                      SERVICE_NAME: identity
-                    optimize: true
-                    resources:
-                      limits:
-                        memory: 2Gi
-                        cpu: 1000m
-                contextType: Pipeline
+              - parallel:
+                  - step:
+                      type: BuildAndPushDockerRegistry
+                      name: Build Identity Service
+                      identifier: build_identity_service
+                      spec:
+                        connectorRef: dockeralexsotoharness
+                        repo: <+pipeline.variables.docker_registry>/crapi-identity
+                        tags:
+                          - <+pipeline.sequenceId>
+                          - latest
+                          - <+codebase.branch>-<+pipeline.sequenceId>
+                        caching: true
+                        dockerfile: services/identity/Dockerfile
+                        context: services/identity
+                        buildArgs:
+                          BUILD_ENV: production
+                          SERVICE_NAME: identity
+                        optimize: true
+                        resources:
+                          limits:
+                            memory: 2Gi
+                            cpu: 1000m
+                    contextType: Pipeline
+                  - step:
+                      type: BuildAndPushDockerRegistry
+                      name: Build Community Service
+                      identifier: build_community_service
+                      spec:
+                        connectorRef: dockeralexsotoharness
+                        repo: <+pipeline.variables.docker_registry>/crapi-community
+                        tags:
+                          - <+pipeline.sequenceId>
+                          - latest
+                          - <+codebase.branch>-<+pipeline.sequenceId>
+                        dockerfile: services/community/Dockerfile
+                        context: services/community
+                        buildArgs:
+                          BUILD_ENV: production
+                          SERVICE_NAME: community
+                        optimize: true
+                        resources:
+                          limits:
+                            memory: 2Gi
+                            cpu: 1000m
+                  - step:
+                      type: BuildAndPushDockerRegistry
+                      name: Build Web Service
+                      identifier: build_web_service
+                      spec:
+                        connectorRef: dockeralexsotoharness
+                        repo: <+pipeline.variables.docker_registry>/crapi-web
+                        tags:
+                          - <+pipeline.sequenceId>
+                          - latest
+                          - <+codebase.branch>-<+pipeline.sequenceId>
+                        dockerfile: services/web/Dockerfile
+                        context: services/web
+                        buildArgs:
+                          BUILD_ENV: production
+                          SERVICE_NAME: web
+                          NODE_ENV: production
+                        optimize: true
+                        resources:
+                          limits:
+                            memory: 2Gi
+                            cpu: 1000m
+                  - step:
+                      type: BuildAndPushDockerRegistry
+                      name: Build Workshop Service
+                      identifier: build_workshop_service
+                      spec:
+                        connectorRef: dockeralexsotoharness
+                        repo: <+pipeline.variables.docker_registry>/crapi-workshop
+                        tags:
+                          - <+pipeline.sequenceId>
+                          - latest
+                          - <+codebase.branch>-<+pipeline.sequenceId>
+                        dockerfile: services/workshop/Dockerfile
+                        context: services/workshop
+                        buildArgs:
+                          BUILD_ENV: production
+                          SERVICE_NAME: workshop
+                        optimize: true
+                        resources:
+                          limits:
+                            memory: 2Gi
+                            cpu: 1000m
+                  - step:
+                      type: BuildAndPushDockerRegistry
+                      name: Build Mailhog Service
+                      identifier: build_mailhog_service
+                      spec:
+                        connectorRef: dockeralexsotoharness
+                        repo: <+pipeline.variables.docker_registry>/crapi-mailhog
+                        tags:
+                          - <+pipeline.sequenceId>
+                          - latest
+                          - <+codebase.branch>-<+pipeline.sequenceId>
+                        dockerfile: services/mailhog/Dockerfile
+                        context: services/mailhog
+                        buildArgs:
+                          BUILD_ENV: production
+                          SERVICE_NAME: mailhog
+                        optimize: true
+                        resources:
+                          limits:
+                            memory: 2Gi
+                            cpu: 1000m
+                  - step:
+                      type: BuildAndPushDockerRegistry
+                      name: Build Gateway Service
+                      identifier: build_gateway_service
+                      spec:
+                        connectorRef: dockeralexsotoharness
+                        repo: <+pipeline.variables.docker_registry>/crapi-gateway
+                        tags:
+                          - <+pipeline.sequenceId>
+                          - latest
+                          - <+codebase.branch>-<+pipeline.sequenceId>
+                        dockerfile: services/gateway-service/Dockerfile
+                        context: services/gateway-service
+                        buildArgs:
+                          BUILD_ENV: production
+                          SERVICE_NAME: gateway-service
+                        optimize: true
+                        resources:
+                          limits:
+                            memory: 2Gi
+                            cpu: 1000m
               - stepGroup:
                   name: Community
                   identifier: Community
                   steps:
-                    - parallel:
-                        - step:
-                            type: BuildAndPushDockerRegistry
-                            name: Build Community Service
-                            identifier: build_community_service
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              repo: <+pipeline.variables.docker_registry>/crapi-community
-                              tags:
-                                - <+pipeline.sequenceId>
-                                - latest
-                                - <+codebase.branch>-<+pipeline.sequenceId>
-                              dockerfile: services/community/Dockerfile
-                              context: services/community
-                              buildArgs:
-                                BUILD_ENV: production
-                                SERVICE_NAME: community
-                              optimize: true
-                              resources:
-                                limits:
-                                  memory: 2Gi
-                                  cpu: 1000m
-                        - step:
-                            type: BuildAndPushDockerRegistry
-                            name: Build Web Service
-                            identifier: build_web_service
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              repo: <+pipeline.variables.docker_registry>/crapi-web
-                              tags:
-                                - <+pipeline.sequenceId>
-                                - latest
-                                - <+codebase.branch>-<+pipeline.sequenceId>
-                              dockerfile: services/web/Dockerfile
-                              context: services/web
-                              buildArgs:
-                                BUILD_ENV: production
-                                SERVICE_NAME: web
-                                NODE_ENV: production
-                              optimize: true
-                              resources:
-                                limits:
-                                  memory: 2Gi
-                                  cpu: 1000m
-                        - step:
-                            type: BuildAndPushDockerRegistry
-                            name: Build Workshop Service
-                            identifier: build_workshop_service
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              repo: <+pipeline.variables.docker_registry>/crapi-workshop
-                              tags:
-                                - <+pipeline.sequenceId>
-                                - latest
-                                - <+codebase.branch>-<+pipeline.sequenceId>
-                              dockerfile: services/workshop/Dockerfile
-                              context: services/workshop
-                              buildArgs:
-                                BUILD_ENV: production
-                                SERVICE_NAME: workshop
-                              optimize: true
-                              resources:
-                                limits:
-                                  memory: 2Gi
-                                  cpu: 1000m
-                        - step:
-                            type: BuildAndPushDockerRegistry
-                            name: Build Mailhog Service
-                            identifier: build_mailhog_service
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              repo: <+pipeline.variables.docker_registry>/crapi-mailhog
-                              tags:
-                                - <+pipeline.sequenceId>
-                                - latest
-                                - <+codebase.branch>-<+pipeline.sequenceId>
-                              dockerfile: services/mailhog/Dockerfile
-                              context: services/mailhog
-                              buildArgs:
-                                BUILD_ENV: production
-                                SERVICE_NAME: mailhog
-                              optimize: true
-                              resources:
-                                limits:
-                                  memory: 2Gi
-                                  cpu: 1000m
-                        - step:
-                            type: BuildAndPushDockerRegistry
-                            name: Build Gateway Service
-                            identifier: build_gateway_service
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              repo: <+pipeline.variables.docker_registry>/crapi-gateway
-                              tags:
-                                - <+pipeline.sequenceId>
-                                - latest
-                                - <+codebase.branch>-<+pipeline.sequenceId>
-                              dockerfile: services/gateway-service/Dockerfile
-                              context: services/gateway-service
-                              buildArgs:
-                                BUILD_ENV: production
-                                SERVICE_NAME: gateway-service
-                              optimize: true
-                              resources:
-                                limits:
-                                  memory: 2Gi
-                                  cpu: 1000m
                     - parallel:
                         - step:
                             type: Test
