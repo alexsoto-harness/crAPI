@@ -140,23 +140,6 @@ pipeline:
                     stageStatus: Success
                     condition: "false"
                 contextType: Pipeline
-              - step:
-                  type: Gitleaks
-                  name: Secret Detection
-                  identifier: Secret_Detection
-                  spec:
-                    mode: orchestration
-                    config: default
-                    target:
-                      type: repository
-                      detection: auto
-                    advanced:
-                      log:
-                        level: info
-                  when:
-                    stageStatus: Success
-                    condition: "false"
-                contextType: Pipeline
               - stepGroup:
                   name: Build and Push
                   identifier: Build_and_Push
@@ -294,6 +277,73 @@ pipeline:
                   when:
                     stageStatus: Success
                 contextType: Pipeline
+    - stage:
+        name: Post-Build Security Scans
+        identifier: PostBuild_Security_Scans
+        description: ""
+        type: SecurityTests
+        spec:
+          cloneCodebase: true
+          caching:
+            enabled: true
+            override: false
+          buildIntelligence:
+            enabled: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          sharedPaths:
+            - /var/run
+          execution:
+            steps:
+              - parallel:
+                  - step:
+                      type: AquaTrivy
+                      name: Aqua Trivy
+                      identifier: Aqua_Trivy
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          type: container
+                          detection: auto
+                        advanced:
+                          log:
+                            level: info
+                        privileged: true
+                        image:
+                          type: docker_v2
+                          tag: latest
+                          name: <+pipeline.variables.docker_registry>/crapi-
+                        sbom:
+                          generate: false
+                          format: spdx-json
+                      strategy:
+                        matrix:
+                          image:
+                            - image1
+                            - image2
+                  - step:
+                      type: Grype
+                      name: Grype
+                      identifier: Grype
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          type: container
+                          detection: auto
+                        advanced:
+                          log:
+                            level: info
+                        privileged: true
+                        image:
+                          type: docker_v2
+                          tag: latest
+                          name: <+pipeline.variables.docker_registry>/crapi-
     - stage:
         name: Deploy Docker
         identifier: Deploy_Docker
