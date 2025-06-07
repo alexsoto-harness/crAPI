@@ -26,6 +26,20 @@ pipeline:
           execution:
             steps:
               - step:
+                  type: Run
+                  name: Debug and Run Python Tests
+                  identifier: workshop_python_tests_2
+                  spec:
+                    shell: Bash
+                    command: |
+                      cd services/workshop
+                      pip install -r requirements.txt
+                      echo "Python files in workshop:"
+                      find . -name "*.py"
+                      echo "pytest collection:"
+                      pytest --collect-only -v
+                      pytest
+              - step:
                   type: RunTests
                   name: Workshop Python Service Tests
                   identifier: workshop_python_tests
@@ -37,6 +51,9 @@ pipeline:
                       cd services/workshop
                       pip install -r requirements.txt
                     args: .
+                  when:
+                    stageStatus: Success
+                    condition: "false"
               - step:
                   type: RunTests
                   name: Workshop Python Service Tests
