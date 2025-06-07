@@ -6,10 +6,10 @@ pipeline:
   tags: {}
   stages:
     - stage:
-        name: Tests
-        identifier: Tests
+        name: Security Scans
+        identifier: Security_Scans
         description: ""
-        type: CI
+        type: SecurityTests
         spec:
           cloneCodebase: true
           caching:
@@ -26,46 +26,45 @@ pipeline:
           execution:
             steps:
               - step:
-                  type: Run
-                  name: Workshop Python Service Tests
-                  identifier: workshop_python_tests
+                  type: Gitleaks
+                  name: Secret Detection
+                  identifier: Secret_Detection
                   spec:
-                    shell: Bash
-                    command: |
-                      cd services/workshop
-                      pip install -r requirements.txt
-                      python3 -m pytest              
-              - step:
-                  type: Run
-                  name: Web React Service Tests
-                  identifier: web_react_tests
-                  spec:
-                    shell: Bash
-                    command: |
-                      cd services/web
-                      npm ci
-                      npm test -- --watchAll=false
-              - step:
-                  type: Run
-                  name: Community Go Service Tests
-                  identifier: community_go_tests
-                  spec:
-                    shell: Bash
-                    command: |
-                      cd services/community
-                      go test ./...
-              - step:
-                  type: Run
-                  name: Gateway Service Go Tests
-                  identifier: gateway_go_tests
-                  spec:
-                    shell: Bash
-                    command: |
-                      cd services/gateway-service
-                      go test ./...
-        when:
-          pipelineStatus: Success
-          condition: "false"
+                    mode: orchestration
+                    config: default
+                    target:
+                      type: repository
+                      detection: auto
+                    advanced:
+                      log:
+                        level: info
+              - parallel:
+                  - step:
+                      type: Owasp
+                      name: OWASP
+                      identifier: OWASP
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          type: repository
+                          detection: auto
+                        advanced:
+                          log:
+                            level: info
+                  - step:
+                      type: OsvScanner
+                      name: OSV
+                      identifier: OSV
+                      spec:
+                        mode: orchestration
+                        config: default
+                        target:
+                          type: repository
+                          detection: auto
+                        advanced:
+                          log:
+                            level: info
     - stage:
         name: Build and Test
         identifier: Build
@@ -74,11 +73,11 @@ pipeline:
         spec:
           cloneCodebase: true
           caching:
-            enabled: false
+            enabled: true
             override: true
             paths: []
           buildIntelligence:
-            enabled: false
+            enabled: true
           platform:
             os: Linux
             arch: Amd64
