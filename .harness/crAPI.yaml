@@ -422,6 +422,48 @@ pipeline:
                 type: MarkAsFailure
         when:
           pipelineStatus: Success
+    - stage:
+        name: Post-Deploy Security Scans
+        identifier: PostDeploy_Security_Scans
+        description: ""
+        type: SecurityTests
+        spec:
+          cloneCodebase: true
+          caching:
+            enabled: true
+            override: false
+          buildIntelligence:
+            enabled: true
+          platform:
+            os: Linux
+            arch: Amd64
+          runtime:
+            type: Cloud
+            spec: {}
+          execution:
+            steps:
+              - stepGroup:
+                  name: DAST
+                  identifier: DAST
+                  steps:
+                    - step:
+                        type: Zap
+                        name: Zap
+                        identifier: Zap
+                        spec:
+                          mode: orchestration
+                          config: default
+                          target:
+                            type: instance
+                            detection: auto
+                          advanced:
+                            log:
+                              level: info
+                          instance:
+                            domain: 15.223.202.100
+                            protocol: http
+                            port: 8888
+                            path: login
   properties:
     ci:
       codebase:
