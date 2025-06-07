@@ -34,7 +34,7 @@ pipeline:
                     command: |
                       cd services/workshop
                       pip install -r requirements.txt
-                      python -m pytest
+                      python3 -m pytest
               - step:
                   type: Run
                   name: Web React Service Tests
