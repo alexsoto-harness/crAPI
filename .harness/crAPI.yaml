@@ -276,7 +276,23 @@ pipeline:
                                   cpu: 1000m
                   when:
                     stageStatus: Success
+                    condition: "false"
                 contextType: Pipeline
+              - step:
+                  type: BuildAndPushDockerRegistry
+                  name: HAR Identity
+                  identifier: HAR_Identity
+                  spec:
+                    repo: crapi-identity
+                    tags:
+                      - latest
+                    caching: true
+                    dockerfile: services/identity/Dockerfile
+                    context: services/identity
+                    buildArgs:
+                      SERVICE_NAME: identity
+                      BUILD_ENV: production
+                    registryRef: crapi
     - stage:
         name: Post-Build Security Scans
         identifier: PostBuild_Security_Scans
