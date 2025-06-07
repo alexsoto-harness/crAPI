@@ -25,46 +25,73 @@ pipeline:
             spec: {}
           execution:
             steps:
-              - step:
-                  type: Gitleaks
+              - stepGroup:
                   name: Secret Detection
                   identifier: Secret_Detection
-                  spec:
-                    mode: orchestration
-                    config: default
-                    target:
-                      type: repository
-                      detection: auto
-                    advanced:
-                      log:
-                        level: info
-              - parallel:
-                  - step:
-                      type: Owasp
-                      name: OWASP
-                      identifier: OWASP
-                      spec:
-                        mode: orchestration
-                        config: default
-                        target:
-                          type: repository
-                          detection: auto
-                        advanced:
-                          log:
-                            level: info
-                  - step:
-                      type: OsvScanner
-                      name: OSV
-                      identifier: OSV
-                      spec:
-                        mode: orchestration
-                        config: default
-                        target:
-                          type: repository
-                          detection: auto
-                        advanced:
-                          log:
-                            level: info
+                  steps:
+                    - step:
+                        type: Gitleaks
+                        name: Gitleaks
+                        identifier: Secret_Detection
+                        spec:
+                          mode: orchestration
+                          config: default
+                          target:
+                            type: repository
+                            detection: auto
+                          advanced:
+                            log:
+                              level: info
+                contextType: Pipeline
+              - stepGroup:
+                  name: SCA
+                  identifier: SCA
+                  steps:
+                    - parallel:
+                        - step:
+                            type: Owasp
+                            name: OWASP
+                            identifier: OWASP
+                            spec:
+                              mode: orchestration
+                              config: default
+                              target:
+                                type: repository
+                                detection: auto
+                              advanced:
+                                log:
+                                  level: info
+                        - step:
+                            type: OsvScanner
+                            name: OSV
+                            identifier: OSV
+                            spec:
+                              mode: orchestration
+                              config: default
+                              target:
+                                type: repository
+                                detection: auto
+                              advanced:
+                                log:
+                                  level: info
+                contextType: Pipeline
+              - stepGroup:
+                  name: SAST
+                  identifier: SAST
+                  steps:
+                    - step:
+                        type: Semgrep
+                        name: SemGrep
+                        identifier: SemGrep
+                        spec:
+                          mode: orchestration
+                          config: default
+                          target:
+                            type: repository
+                            detection: auto
+                          advanced:
+                            log:
+                              level: info
     - stage:
         name: Build and Test
         identifier: Build
