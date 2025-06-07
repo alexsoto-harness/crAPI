@@ -6,7 +6,7 @@ pipeline:
   tags: {}
   stages:
     - stage:
-        name: Security Scans
+        name: Pre-Build Security Scans
         identifier: Security_Scans
         description: ""
         type: SecurityTests
@@ -15,6 +15,7 @@ pipeline:
           caching:
             enabled: true
             override: false
+            paths: []
           buildIntelligence:
             enabled: true
           platform:
