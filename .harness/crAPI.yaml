@@ -27,8 +27,19 @@ pipeline:
             steps:
               - step:
                   type: RunTests
-                  name: Workshop Tests
+                  name: Workshop Python Service Tests
                   identifier: workshop_python_tests
+                  spec:
+                    language: Python
+                    buildTool: Pytest
+                    preCommand: |
+                      cd services/workshop
+                      pip install -r requirements.txt
+                    args: .
+              - step:
+                  type: RunTests
+                  name: Workshop Tests
+                  identifier: workshop_tests
                   spec:
                     language: Python
                     buildTool: Pytest
@@ -46,6 +57,9 @@ pipeline:
                         paths:
                           - "**/*.xml"
                     enableTestSplitting: false
+                  when:
+                    stageStatus: Success
+                    condition: "false"
     - stage:
         name: Build and Test
         identifier: Build
