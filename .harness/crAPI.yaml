@@ -33,13 +33,28 @@ pipeline:
                     language: Python
                     buildTool: Pytest
                     preCommand: |
+                      pip install pytest
                       cd services/workshop
                       pip install -r requirements.txt
                     args: .
               - step:
                   type: RunTests
+                  name: Workshop Python Service Tests
+                  identifier: workshop_python_tests_TI
+                  spec:
+                    language: Python
+                    buildTool: Pytest
+                    preCommand: |
+                      cd services/workshop
+                      pip install -r requirements.txt
+                    args: .
+                  when:
+                    stageStatus: Success
+                    condition: "false"
+              - step:
+                  type: RunTests
                   name: Workshop Tests
-                  identifier: workshop_tests
+                  identifier: workshop_tests_TI
                   spec:
                     language: Python
                     buildTool: Pytest
