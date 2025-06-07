@@ -348,7 +348,7 @@ pipeline:
                         image:
                           type: docker_v2
                           tag: latest
-                          name: <+pipeline.variables.docker_registry>/crapi-
+                          name: <+pipeline.variables.docker_registry>/<+matrix.image>
                       strategy:
                         matrix:
                           image:
