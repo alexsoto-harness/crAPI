@@ -317,15 +317,20 @@ pipeline:
                         image:
                           type: docker_v2
                           tag: latest
-                          name: <+pipeline.variables.docker_registry>/crapi-
+                          name: <+pipeline.variables.docker_registry>/<+matrix.image>
                         sbom:
                           generate: false
                           format: spdx-json
                       strategy:
                         matrix:
                           image:
-                            - image1
-                            - image2
+                            - crapi-identity
+                            - crapi-community
+                            - crapi-workshop
+                            - crapi-web
+                            - crapi-mailhog
+                            - crapi-gateway
+                          nodeName: <+matrix.image>
                   - step:
                       type: Grype
                       name: Grype
@@ -344,6 +349,16 @@ pipeline:
                           type: docker_v2
                           tag: latest
                           name: <+pipeline.variables.docker_registry>/crapi-
+                      strategy:
+                        matrix:
+                          image:
+                            - crapi-identity
+                            - crapi-community
+                            - crapi-workshop
+                            - crapi-web
+                            - crapi-mailhog
+                            - crapi-gateway
+                          nodeName: <+matrix.image>
     - stage:
         name: Deploy Docker
         identifier: Deploy_Docker
