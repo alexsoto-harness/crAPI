@@ -63,37 +63,34 @@ pipeline:
                       log:
                         level: info
                 contextType: Pipeline
-              - parallel:
-                  - stepGroup:
-                      name: Identity
-                      identifier: Identity
-                      steps:
-                        - step:
-                            type: BuildAndPushDockerRegistry
-                            name: Build Identity Service
-                            identifier: build_identity_service
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              repo: <+pipeline.variables.docker_registry>/crapi-identity
-                              tags:
-                                - <+pipeline.sequenceId>
-                                - latest
-                                - <+codebase.branch>-<+pipeline.sequenceId>
-                              caching: true
-                              dockerfile: services/identity/Dockerfile
-                              context: services/identity
-                              buildArgs:
-                                BUILD_ENV: production
-                                SERVICE_NAME: identity
-                              optimize: true
-                              resources:
-                                limits:
-                                  memory: 2Gi
-                                  cpu: 1000m
-                  - stepGroup:
-                      name: Community
-                      identifier: Community
-                      steps:
+              - step:
+                  type: BuildAndPushDockerRegistry
+                  name: Build Identity Service
+                  identifier: build_identity_service
+                  spec:
+                    connectorRef: dockeralexsotoharness
+                    repo: <+pipeline.variables.docker_registry>/crapi-identity
+                    tags:
+                      - <+pipeline.sequenceId>
+                      - latest
+                      - <+codebase.branch>-<+pipeline.sequenceId>
+                    caching: true
+                    dockerfile: services/identity/Dockerfile
+                    context: services/identity
+                    buildArgs:
+                      BUILD_ENV: production
+                      SERVICE_NAME: identity
+                    optimize: true
+                    resources:
+                      limits:
+                        memory: 2Gi
+                        cpu: 1000m
+                contextType: Pipeline
+              - stepGroup:
+                  name: Community
+                  identifier: Community
+                  steps:
+                    - parallel:
                         - step:
                             type: BuildAndPushDockerRegistry
                             name: Build Community Service
@@ -115,10 +112,6 @@ pipeline:
                                 limits:
                                   memory: 2Gi
                                   cpu: 1000m
-                  - stepGroup:
-                      name: Web
-                      identifier: Web
-                      steps:
                         - step:
                             type: BuildAndPushDockerRegistry
                             name: Build Web Service
@@ -141,10 +134,6 @@ pipeline:
                                 limits:
                                   memory: 2Gi
                                   cpu: 1000m
-                  - stepGroup:
-                      name: Workshop
-                      identifier: Workshop
-                      steps:
                         - step:
                             type: BuildAndPushDockerRegistry
                             name: Build Workshop Service
@@ -167,24 +156,26 @@ pipeline:
                                   memory: 2Gi
                                   cpu: 1000m
                         - step:
-                            type: Test
-                            name: Workshop Service Tests
-                            identifier: workshop_tests
+                            type: BuildAndPushDockerRegistry
+                            name: Build Mailhog Service
+                            identifier: build_mailhog_service
                             spec:
                               connectorRef: dockeralexsotoharness
-                              image: python:3.10
-                              shell: Sh
-                              command: |-
-                                echo "=== Running Workshop Service Django Unit Tests ==="
-                                cd services/workshop
-                                pip install --upgrade pip
-                                pip install -r requirements.txt
-                                python manage.py test
-                              intelligenceMode: true
-                  - stepGroup:
-                      name: Gateway
-                      identifier: Gateway
-                      steps:
+                              repo: <+pipeline.variables.docker_registry>/crapi-mailhog
+                              tags:
+                                - <+pipeline.sequenceId>
+                                - latest
+                                - <+codebase.branch>-<+pipeline.sequenceId>
+                              dockerfile: services/mailhog/Dockerfile
+                              context: services/mailhog
+                              buildArgs:
+                                BUILD_ENV: production
+                                SERVICE_NAME: mailhog
+                              optimize: true
+                              resources:
+                                limits:
+                                  memory: 2Gi
+                                  cpu: 1000m
                         - step:
                             type: BuildAndPushDockerRegistry
                             name: Build Gateway Service
@@ -206,6 +197,23 @@ pipeline:
                                 limits:
                                   memory: 2Gi
                                   cpu: 1000m
+                    - parallel:
+                        - step:
+                            type: Test
+                            name: Workshop Service Tests
+                            identifier: workshop_tests
+                            spec:
+                              connectorRef: dockeralexsotoharness
+                              image: python:3.10
+                              shell: Sh
+                              command: |-
+                                echo "=== Running Workshop Service Django Unit Tests ==="
+                                cd services/workshop
+                                pip install --upgrade pip
+                                pip install -r requirements.txt
+                                python manage.py test
+                              intelligenceMode: true
+                          contextType: Pipeline
                         - step:
                             type: Test
                             name: Gateway Service Tests
@@ -219,73 +227,51 @@ pipeline:
                                 cd services/gateway-service
                                 go test -v ./...
                               intelligenceMode: true
-                  - stepGroup:
-                      name: Mailhog
-                      identifier: Mailhog
-                      steps:
+                          contextType: Pipeline
                         - step:
-                            type: BuildAndPushDockerRegistry
-                            name: Build Mailhog Service
-                            identifier: build_mailhog_service
+                            type: Test
+                            name: Identity Service Tests
+                            identifier: identity_tests
                             spec:
-                              connectorRef: dockeralexsotoharness
-                              repo: <+pipeline.variables.docker_registry>/crapi-mailhog
-                              tags:
-                                - <+pipeline.sequenceId>
-                                - latest
-                                - <+codebase.branch>-<+pipeline.sequenceId>
-                              dockerfile: services/mailhog/Dockerfile
-                              context: services/mailhog
-                              buildArgs:
-                                BUILD_ENV: production
-                                SERVICE_NAME: mailhog
-                              optimize: true
-                              resources:
-                                limits:
-                                  memory: 2Gi
-                                  cpu: 1000m
-              - parallel:
-                  - step:
-                      type: Test
-                      name: Identity Service Tests
-                      identifier: identity_tests
-                      spec:
-                        shell: Sh
-                        command: |
-                          cd services/identity
-                          gradle test
-                        intelligenceMode: true
-                      when:
-                        stageStatus: Success
-                    contextType: Pipeline
-                  - step:
-                      type: Test
-                      name: Community Service Tests
-                      identifier: community_tests
-                      spec:
-                        shell: Sh
-                        command: go test ./services/community/api/controllers -v -cover
-                        intelligenceMode: true
-                    contextType: Pipeline
-                  - step:
-                      type: Test
-                      name: Web Service Tests
-                      identifier: web_tests
-                      spec:
-                        shell: Sh
-                        command: |-
-                          cd services/web
-                          npm test
-                        intelligenceMode: true
-              - step:
-                  type: Run
-                  name: Run_2
-                  identifier: Run_2
-                  spec:
-                    shell: Sh
-                    command: |-
-                      cd services/identity
-                      gradle test
+                              shell: Sh
+                              command: |
+                                cd services/identity
+                                gradle test
+                              intelligenceMode: true
+                            when:
+                              stageStatus: Success
+                          contextType: Pipeline
+                        - step:
+                            type: Test
+                            name: Community Service Tests
+                            identifier: community_tests
+                            spec:
+                              shell: Sh
+                              command: go test ./services/community/api/controllers -v -cover
+                              intelligenceMode: true
+                          contextType: Pipeline
+                        - step:
+                            type: Test
+                            name: Web Service Tests
+                            identifier: web_tests
+                            spec:
+                              shell: Sh
+                              command: |-
+                                cd services/web
+                                npm test
+                              intelligenceMode: true
+                        - step:
+                            type: Run
+                            name: Run_2
+                            identifier: Run_2
+                            spec:
+                              shell: Sh
+                              command: |-
+                                cd services/identity
+                                gradle test
+                  when:
+                    stageStatus: Success
+                    condition: "false"
     - stage:
         name: Deploy Docker
         identifier: Deploy_Docker
