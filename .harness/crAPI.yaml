@@ -27,71 +27,42 @@ pipeline:
             steps:
               - step:
                   type: Run
-                  name: Debug and Run Python Tests
-                  identifier: workshop_python_tests_2
+                  name: Workshop Python Service Tests
+                  identifier: workshop_python_tests
                   spec:
                     shell: Bash
                     command: |
                       cd services/workshop
                       pip install -r requirements.txt
-                      echo "Python files in workshop:"
-                      find . -name "*.py"
-                      echo "pytest collection:"
-                      pytest --collect-only -v
-                      pytest
+                      python -m pytest
               - step:
-                  type: RunTests
-                  name: Workshop Python Service Tests
-                  identifier: workshop_python_tests
+                  type: Run
+                  name: Web React Service Tests
+                  identifier: web_react_tests
                   spec:
-                    language: Python
-                    buildTool: Pytest
-                    preCommand: |
-                      pip install pytest
-                      cd services/workshop
-                      pip install -r requirements.txt
-                    args: .
-                  when:
-                    stageStatus: Success
-                    condition: "false"
+                    shell: Bash
+                    command: |
+                      cd services/web
+                      npm ci
+                      npm test -- --watchAll=false
               - step:
-                  type: RunTests
-                  name: Workshop Python Service Tests
-                  identifier: workshop_python_tests_TI
+                  type: Run
+                  name: Community Go Service Tests
+                  identifier: community_go_tests
                   spec:
-                    language: Python
-                    buildTool: Pytest
-                    preCommand: |
-                      cd services/workshop
-                      pip install -r requirements.txt
-                    args: .
-                  when:
-                    stageStatus: Success
-                    condition: "false"
+                    shell: Bash
+                    command: |
+                      cd services/community
+                      go test ./...
               - step:
-                  type: RunTests
-                  name: Workshop Tests
-                  identifier: workshop_tests_TI
+                  type: Run
+                  name: Gateway Service Go Tests
+                  identifier: gateway_go_tests
                   spec:
-                    language: Python
-                    buildTool: Pytest
-                    runOnlySelectedTests: true
-                    preCommand: |
-                      cd services/workshop
-                      python3 -m venv .venv
-                      . .venv/bin/activate
-
-                      python3 -m pip install -r requirements/test.txt
-                      python3 -m pip install -e .
-                    reports:
-                      type: JUnit
-                      spec:
-                        paths:
-                          - "**/*.xml"
-                    enableTestSplitting: false
-                  when:
-                    stageStatus: Success
-                    condition: "false"
+                    shell: Bash
+                    command: |
+                      cd services/gateway-service
+                      go test ./...
     - stage:
         name: Build and Test
         identifier: Build
