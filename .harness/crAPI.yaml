@@ -27,23 +27,14 @@ pipeline:
             steps:
               - step:
                   type: Run
-                  name: Debug and Run Python Tests
+                  name: Workshop Python Service Tests
                   identifier: workshop_python_tests
                   spec:
                     shell: Bash
                     command: |
                       cd services/workshop
-                      echo "Python and pip versions:"
-                      python --version || true
-                      which python || true
-                      python3 --version || true
-                      which python3 || true
-                      pip --version || true
-                      which pip || true
-                      pip3 --version || true
-                      which pip3 || true
-                      pip3 install -r requirements.txt
-                      python3 -m pytest                
+                      pip install -r requirements.txt
+                      python3 -m pytest              
               - step:
                   type: Run
                   name: Web React Service Tests
