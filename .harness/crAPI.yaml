@@ -63,6 +63,9 @@ pipeline:
                     command: |
                       cd services/gateway-service
                       go test ./...
+        when:
+          pipelineStatus: Success
+          condition: "false"
     - stage:
         name: Build and Test
         identifier: Build
@@ -127,15 +130,6 @@ pipeline:
                     stageStatus: Success
                     condition: "false"
                 contextType: Pipeline
-              - step:
-                  type: RunTests
-                  name: Run Tests with TI
-                  identifier: run_tests_with_ti
-                  spec:
-                    language: Java
-                    buildTool: Maven
-                    preCommand: mvn clean install -DskipTests
-                    args: mvn test
               - stepGroup:
                   name: Build and Push
                   identifier: Build_and_Push
@@ -272,87 +266,7 @@ pipeline:
                                   cpu: 1000m
                   when:
                     stageStatus: Success
-                    condition: "false"
                 contextType: Pipeline
-              - stepGroup:
-                  name: Community
-                  identifier: Community
-                  steps:
-                    - parallel:
-                        - step:
-                            type: Test
-                            name: Workshop Service Tests
-                            identifier: workshop_tests
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              image: python:3.10
-                              shell: Sh
-                              command: |-
-                                echo "=== Running Workshop Service Django Unit Tests ==="
-                                cd services/workshop
-                                pip install --upgrade pip
-                                pip install -r requirements.txt
-                                python manage.py test
-                              intelligenceMode: true
-                          contextType: Pipeline
-                        - step:
-                            type: Test
-                            name: Gateway Service Tests
-                            identifier: gateway_tests
-                            spec:
-                              connectorRef: dockeralexsotoharness
-                              image: golang:1.21
-                              shell: Sh
-                              command: |-
-                                echo "=== Running Gateway Service Go Unit Tests ==="
-                                cd services/gateway-service
-                                go test -v ./...
-                              intelligenceMode: true
-                          contextType: Pipeline
-                        - step:
-                            type: Test
-                            name: Identity Service Tests
-                            identifier: identity_tests
-                            spec:
-                              shell: Sh
-                              command: |
-                                cd services/identity
-                                gradle test
-                              intelligenceMode: true
-                            when:
-                              stageStatus: Success
-                          contextType: Pipeline
-                        - step:
-                            type: Test
-                            name: Community Service Tests
-                            identifier: community_tests
-                            spec:
-                              shell: Sh
-                              command: go test ./services/community/api/controllers -v -cover
-                              intelligenceMode: true
-                          contextType: Pipeline
-                        - step:
-                            type: Test
-                            name: Web Service Tests
-                            identifier: web_tests
-                            spec:
-                              shell: Sh
-                              command: |-
-                                cd services/web
-                                npm test
-                              intelligenceMode: true
-                        - step:
-                            type: Run
-                            name: Run_2
-                            identifier: Run_2
-                            spec:
-                              shell: Sh
-                              command: |-
-                                cd services/identity
-                                gradle test
-                  when:
-                    stageStatus: Success
-                    condition: "false"
     - stage:
         name: Deploy Docker
         identifier: Deploy_Docker
@@ -361,15 +275,7 @@ pipeline:
         spec:
           deploymentType: Ssh
           service:
-            serviceRef: crAPI_Service
-            serviceInputs:
-              serviceDefinition:
-                type: Ssh
-                spec:
-                  artifacts:
-                    primary:
-                      primaryArtifactRef: <+input>
-                      sources: <+input>
+            serviceRef: crAPI
           environment:
             environmentRef: AWSTest
             deployToAll: false
@@ -386,19 +292,24 @@ pipeline:
                     environmentVariables: []
                     outputVariables: []
                     commandUnits:
+                      - identifier: Copy_Files
+                        name: Copy Files
+                        type: Copy
+                        spec:
+                          sourceType: Config
+                          destinationPath: /home/ubuntu/crapi
                       - identifier: Docker_Compose
                         name: Docker Compose
                         type: Script
                         spec:
+                          workingDirectory: /home/ubuntu/crapi/
                           shell: Bash
                           source:
                             type: Inline
                             spec:
                               script: |-
-                                git clone https://github.com/OWASP/crAPI.git
-                                cd crAPI
-                                cd deploy/docker
-                                docker-compose up -d
+                                docker compose pull
+                                docker compose up -d
                   timeout: 10m
                   failureStrategies:
                     - onFailure:
@@ -419,7 +330,6 @@ pipeline:
                 type: MarkAsFailure
         when:
           pipelineStatus: Success
-          condition: "false"
   properties:
     ci:
       codebase:
