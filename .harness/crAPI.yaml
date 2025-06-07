@@ -452,7 +452,7 @@ pipeline:
                         identifier: Zap
                         spec:
                           mode: orchestration
-                          config: default
+                          config: attack
                           target:
                             type: instance
                             detection: auto
@@ -463,7 +463,6 @@ pipeline:
                             domain: 15.223.202.100
                             protocol: http
                             port: 8888
-                            path: login
   properties:
     ci:
       codebase:
